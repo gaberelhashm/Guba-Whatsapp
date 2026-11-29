@@ -34,17 +34,10 @@ jobs:
           SVC="$(cat wa_service.xml)"
           FOUND=0
           for f in $(find p4a-src -name AndroidManifest.tmpl.xml); do
-            if grep -q "</application>" "$f"; then
-              python3 - "$f" "$SVC" <<'PY'
-import sys
-p, svc = sys.argv[1], sys.argv[2]
-s = open(p, encoding="utf-8").read()
-if "WaListener" not in s:
-    s = s.replace("</application>", "    " + svc + "\n    </application>", 1)
-    open(p, "w", encoding="utf-8").write(s)
-PY
-              grep -q WaListener "$f" && FOUND=$((FOUND+1))
+            if grep -q "</application>" "$f" && ! grep -q WaListener "$f"; then
+              sed -i "0,/<\/application>/s##$SVC\n    </application>#" "$f"
             fi
+            if grep -q WaListener "$f"; then FOUND=$((FOUND+1)); fi
           done
           echo "manifest templates patched: $FOUND"
           test "$FOUND" -ge 1
